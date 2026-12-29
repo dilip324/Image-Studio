@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Sign in to Image Studio to turn text prompts into images using live AI generation or demo previews, and download them in one click.">
+    <meta property="og:title" content="Sign In — Image Studio">
+    <meta property="og:description" content="Sign in to Image Studio to turn text prompts into images using live AI generation or demo previews, and download them in one click.">
+    <title>Sign In — Image Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/login_style.css">
+</head>
+<body>
+    <main class="auth-page">
+        <div class="auth-card">
+            <header class="auth-header">
+                <h1 class="auth-title">Image Studio</h1>
+                <p class="auth-about">Turn text descriptions into images using live AI generation or instant demo previews, keep your recent creations handy, and download any image in one click.</p>
+            </header>
+
+            <% if (error_message) { %>
+                <div class="alert alert-error" role="alert">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span><%= error_message %></span>
+                </div>
+            <% } %>
+
+            <% if (success_message) { %>
+                <div class="alert alert-success" role="status">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                    <span><%= success_message %></span>
+                </div>
+            <% } %>
+
+            <form method="POST" action="/login" id="loginForm" novalidate>
+                <div class="form-field">
+                    <label for="username">Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        class="input-control"
+                        placeholder="Enter your username"
+                        value="<%= typeof username_value === 'string' ? username_value : '' %>"
+                        autocomplete="username"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        required
+                    >
+                </div>
+
+                <div class="form-field">
+                    <label for="password">Password</label>
+                    <div class="password-wrap">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            class="input-control"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            id="togglePassword"
+                            aria-label="Show password"
+                            aria-pressed="false"
+                        >
+                            <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="loginSubmit">Sign In</button>
+            </form>
+
+            <div class="auth-divider">or</div>
+
+            <form method="POST" action="/login/demo">
+                <button type="submit" class="btn btn-secondary">Sign in with Demo Account</button>
+            </form>
+
+            <p class="demo-credentials">
+                Demo: <code>admin</code> / <code>password123</code> · <code>demo</code> / <code>demo123</code>
+            </p>
+
+            <p class="auth-footer">
+                New here? <a href="/signup">Create an account</a>
+            </p>
+        </div>
+    </main>
+
+    <script>
+        const toggleBtn = document.getElementById('togglePassword');
+        const pwInput = document.getElementById('password');
+        if (toggleBtn && pwInput) {
+            toggleBtn.addEventListener('click', () => {
+                const isHidden = pwInput.type === 'password';
+                pwInput.type = isHidden ? 'text' : 'password';
+                toggleBtn.setAttribute('aria-pressed', String(isHidden));
+                toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+            });
+        }
+    </script>
+</body>
+</html>

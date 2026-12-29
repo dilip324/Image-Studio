@@ -1,0 +1,8 @@
+{
+  "name": "Image Studio",
+  "description": "Image Studio lets you turn text descriptions into images with Demo Preview or Live AI (Pollinations.ai), browse recent creations, and download verified images in one click.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
