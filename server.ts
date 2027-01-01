@@ -1,17 +1,40 @@
 import crypto from 'node:crypto';
+import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ejs from 'ejs';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Resolve project asset directories reliably in local dev, compiled dist/, and Vercel serverless bundles.
+function resolveProjectDir(folderName: string): string {
+  const candidates = [
+    path.resolve(process.cwd(), folderName),
+    path.resolve(__dirname, folderName),
+    path.resolve(__dirname, '..', folderName),
+  ];
+  for (const candidate of candidates) {
+    if (fsSync.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return candidates[0];
+}
+
+const VIEWS_DIR = resolveProjectDir('views');
+const STATIC_DIR = resolveProjectDir('static');
+const STATIC_IMAGES_DIR = path.join(STATIC_DIR, 'images');
+
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const PORT =
+  process.env.NGINX_PORT && process.env.PORT === process.env.NGINX_PORT
+    ? Number(process.env.DEFAULT_APP_PORT) || 3000
+    : Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
-const STATIC_IMAGES_DIR = path.resolve(__dirname, 'static', 'images');
 const SESSION_SECRET =
   process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
 
@@ -22,13 +45,17 @@ if (process.env.VERCEL === '1' && !process.env.SESSION_SECRET?.trim()) {
 }
 
 app.set('trust proxy', 1);
+// Explicitly bind the statically imported ejs module so ESM bundlers (Vercel nft) always include it.
+app.engine('ejs', (filePath, options, callback) => {
+  ejs.renderFile(filePath, options as ejs.Data, {}, callback);
+});
 app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
+app.set('views', VIEWS_DIR);
 app.disable('x-powered-by');
 
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(express.json({ limit: '1mb' }));
-app.use('/static', express.static(path.join(__dirname, 'static')));
+app.use('/static', express.static(STATIC_DIR, { maxAge: '1h' }));
 
 // ---------- Image format magic-byte verification ----------
 export interface DetectedImageFormat {
@@ -681,8 +708,16 @@ function findUserHistoryItem(owner: string, id: string): HistoryItem | null {
   return list.find((item) => item.id === id) ?? null;
 }
 
-// ---------- Auth guard ----------
-const PUBLIC_PATHS = new Set(['/login', '/login/demo', '/signup', '/register']);
+// ---------- Public lightweight routes & auth guard ----------
+const PUBLIC_PATHS = new Set(['/login', '/login/demo', '/signup', '/register', '/api/health', '/favicon.ico']);
+
+app.get('/favicon.ico', (_req: Request, res: Response) => {
+  res.status(204).end();
+});
+
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({ status: 'ok' });
+});
 
 function requireAuthPage(req: Request, res: Response, next: NextFunction): void {
   if (PUBLIC_PATHS.has(req.path) || req.path.startsWith('/static/')) {
@@ -1109,6 +1144,36 @@ app.get('/api/download/:id', async (req: Request, res: Response) => {
   });
 });
 
+// Global error handler so runtime errors are logged clearly without leaking secrets or crashing the process.
+app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+  const message = err instanceof Error ? err.message : String(err);
+  const stack = err instanceof Error ? err.stack : undefined;
+  console.error('[Image Studio] Request error:', {
+    method: req.method,
+    path: req.path,
+    message,
+    stack,
+    viewsFound: fsSync.existsSync(path.join(VIEWS_DIR, 'login.ejs')),
+    staticFound: fsSync.existsSync(path.join(STATIC_DIR, 'login_style.css')),
+    sessionSecretConfigured: Boolean(process.env.SESSION_SECRET?.trim()),
+    pollinationsKeyConfigured: Boolean(process.env.POLLINATIONS_API_KEY?.trim()),
+  });
+
+  if (res.headersSent) {
+    return;
+  }
+  if (req.path.startsWith('/api/')) {
+    res.status(500).json({ error: 'Internal server error. Please try again.' });
+    return;
+  }
+  res
+    .status(500)
+    .type('html')
+    .send(
+      '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Image Studio — Temporary Error</title></head><body style="font-family:system-ui,sans-serif;max-width:460px;margin:80px auto;padding:24px;color:#111827"><h1>Something went wrong</h1><p>Image Studio hit an unexpected server error. Please refresh in a moment.</p><p><a href="/login">Back to Sign In</a></p></body></html>',
+    );
+});
+
 // Start HTTP server when run directly (skipped when imported by Vercel serverless entry).
 const isDirectRun =
   !process.env.VERCEL &&
@@ -1116,8 +1181,12 @@ const isDirectRun =
   path.resolve(process.argv[1]) === __filename;
 
 if (isDirectRun) {
-  app.listen(PORT, HOST, () => {
+  const server = app.listen(PORT, HOST, () => {
     console.log(`Image Studio running at http://${HOST}:${PORT}`);
+  });
+  server.on('error', (err) => {
+    console.error('[Image Studio] Failed to start server:', err);
+    process.exit(1);
   });
 }
 

@@ -18,7 +18,7 @@ Image Studio is an AI-powered image generation web application that lets users c
 - **Backend**: Express 5, EJS templates, HMAC-signed cookies, Node `crypto`
 - **Frontend**: Vanilla HTML/CSS/JS, Plus Jakarta Sans & DM Sans typography
 - **AI Provider**: Pollinations.ai (`gen.pollinations.ai/image/` with `POLLINATIONS_API_KEY`)
-- **Hosting**: Vercel serverless (`api/index.ts` + `vercel.json`)
+- **Hosting**: Vercel serverless (`api/index.js` importing compiled `dist/server.js` + `vercel.json`)
 
 ## Demo Accounts
 
@@ -74,8 +74,9 @@ If your GitHub repository is still named `DALL-E-IMAGE-GENERATOR`:
 1. Go to [vercel.com/new](https://vercel.com/new) and import `dilip324/Image-Studio`.
 2. Vercel automatically reads `vercel.json`:
    - **Install Command**: `npm install`
-   - **Build Command**: `npm run build`
-   - **Serverless Function**: `api/index.ts` (bundles `views/**` and `static/**`, `maxDuration: 60`)
+   - **Build Command**: `npm run build` (compiles `server.ts` → `dist/server.js`)
+   - **Serverless Function**: `api/index.js` (bundles `dist/**`, `views/**`, and `static/**`, `maxDuration: 60`)
+   - **Health Check**: `/api/health`
    - **Output Directory**: leave default (not required for Express serverless)
 3. Under **Project Settings > Environment Variables**, add:
    - `SESSION_SECRET`

@@ -1,18 +1,15 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
   "installCommand": "npm install",
   "buildCommand": "npm run build",
   "functions": {
-    "api/index.ts": {
-      "includeFiles": "{views/**,static/**}",
+    "api/index.js": {
+      "includeFiles": "{dist/**,views/**,static/**}",
       "maxDuration": 60
     }
   },
   "rewrites": [
-    {
-      "source": "/static/(.*)",
-      "destination": "/static/$1"
-    },
     {
       "source": "/(.*)",
       "destination": "/api/index"
