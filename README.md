@@ -1,22 +1,24 @@
 # Image Studio
 
-Image Studio is an AI-powered image generation web application that lets users create images from text prompts. Switch between instant **Demo Preview** samples and **Live AI** generation powered by **Pollinations.ai**, customize style and aspect ratio, manage session history, and download verified images in one click.
+Image Studio is an AI-powered image generation web application for creating images from text prompts. Switch between instant **Demo Preview** samples and **Live AI** generation powered by **Pollinations.ai**, customize style and aspect ratio, manage session history, and download verified images in one click.
+
+**Live Website:** [https://image-studio-crkz.vercel.app/](https://image-studio-crkz.vercel.app/)  
+**Repository:** [https://github.com/dilip324/Image-Studio](https://github.com/dilip324/Image-Studio) (`main` branch)
 
 ## Features
 
-- **Text-to-Image Prompt Studio**: Clean interface with character counter, quick starter prompts, loading indicators, and inline error feedback.
-- **Style & Aspect Ratio Controls**: Choose from Natural, Photorealistic, Editorial, Cinematic, Illustration, or Minimal styles across `1:1`, `4:3`, `3:4`, and `16:9` aspect ratios.
-- **Demo Preview Mode**: Instant local sample images matched to your prompt—works immediately with no API key required.
-- **Live AI Mode (Pollinations.ai)**: Generates live images server-side via `https://gen.pollinations.ai/image/` using the Flux model with randomized seeds and strict timeout/size guards.
-- **Verified One-Click Downloads**: `/api/download/:id` validates actual image magic bytes (JPEG, PNG, WebP, GIF), matches `Content-Type` and file extension to the real format, sets `Content-Length` and `Content-Disposition: attachment`, and includes HMAC-signed stateless download tokens for Vercel serverless reliability.
-- **Classic Authentication**: Simple login and sign-up pages with password visibility toggles, case-insensitive usernames, salted `scrypt` password hashing, HMAC-signed stateless session cookies, and one-click **Demo Account** login.
-- **Recent Creations & Controls**: Full-size preview modal, copy prompt, regenerate, and remove items from session history.
+- **Prompt Studio**: Text-to-image workspace with character counter, starter prompts, loading states, and inline error handling.
+- **Style & Aspect Ratio**: Choose Natural, Photorealistic, Editorial, Cinematic, Illustration, or Minimal styles across `1:1`, `4:3`, `3:4`, and `16:9` aspect ratios.
+- **Demo Preview Mode**: Instant local sample images matched to your prompt with no API key required.
+- **Live AI Mode (Pollinations.ai)**: Generates live images server-side via `https://gen.pollinations.ai/image/` (Flux model) with randomized seeds, timeouts, and size checks.
+- **Verified Downloads**: `/api/download/:id` validates actual image magic bytes (JPEG, PNG, WebP, GIF), matches `Content-Type` and extension, sets `Content-Length` and `Content-Disposition: attachment`, and uses HMAC-signed download tokens.
+- **Authentication & History**: Classic login and sign-up pages with password visibility toggles, case-insensitive usernames, salted `scrypt` password hashing, HMAC-signed stateless session cookies, one-click **Demo Account** login, full-size preview modal, copy prompt, regenerate, and history management.
 
-## Technology Stack
+## Tech Stack
 
-- **Runtime**: Node.js 22+ with native TypeScript support (`type: "module"`)
-- **Backend**: Express 5, EJS templates, HMAC-signed cookies, Node `crypto`
-- **Frontend**: Vanilla HTML/CSS/JS, Plus Jakarta Sans & DM Sans typography
+- **Runtime**: Node.js 22+ (`type: "module"`)
+- **Backend**: Express 5, EJS templates, Node `crypto`
+- **Frontend**: HTML, CSS, vanilla JavaScript
 - **AI Provider**: Pollinations.ai (`gen.pollinations.ai/image/` with `POLLINATIONS_API_KEY`)
 - **Hosting**: Vercel serverless (`api/index.js` importing compiled `dist/server.js` + `vercel.json`)
 
@@ -34,7 +36,7 @@ Image Studio is an AI-powered image generation web application that lets users c
    cd Image-Studio
    npm install
    ```
-2. Copy `.env.example` to `.env` and fill in your values:
+2. Copy `.env.example` to `.env` and set your environment variables:
    ```bash
    cp .env.example .env
    ```
@@ -44,43 +46,33 @@ Image Studio is an AI-powered image generation web application that lets users c
    ```
 4. Open `http://localhost:3000`.
 
+## Scripts
+
+- `npm run dev` — Run development server with `tsx watch server.ts`
+- `npm run build` — Compile `server.ts` to `dist/server.js` (`tsc -p tsconfig.build.json`)
+- `npm run lint` — Type-check with `tsc --noEmit`
+- `npm start` — Run server with `node server.ts`
+
 ## Environment Variables
 
 Defined in `.env.example` (never commit `.env` or secret values):
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `SESSION_SECRET` | Recommended in production | Secret string used to sign stateless session cookies and download tokens across serverless instances. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
-| `POLLINATIONS_API_KEY` | For **Live AI** mode | Server-side API key from [enter.pollinations.ai](https://enter.pollinations.ai). Never exposed in browser JavaScript. |
+| `SESSION_SECRET` | Recommended in production | Secret used to sign stateless session cookies and download tokens across serverless instances. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
+| `POLLINATIONS_API_KEY` | For **Live AI** mode | Server-side API key from [enter.pollinations.ai](https://enter.pollinations.ai). Never exposed to the browser. |
 | `PORT` | Optional | Local server port (defaults to `3000`). |
-
-## GitHub Repository Rename & Push
-
-If your GitHub repository is still named `DALL-E-IMAGE-GENERATOR`:
-
-1. On GitHub, open the repository **Settings > General > Repository name**, rename it to `Image-Studio`, and save.
-2. Push this project to `main`:
-   ```bash
-   git init
-   git remote add origin https://github.com/dilip324/Image-Studio.git
-   git checkout -b main
-   git add .
-   git commit -m "Finalize Image Studio for GitHub and Vercel deployment"
-   git push -u origin main
-   ```
 
 ## Deploying to Vercel
 
-1. Go to [vercel.com/new](https://vercel.com/new) and import `dilip324/Image-Studio`.
-2. Vercel automatically reads `vercel.json`:
+1. Go to [vercel.com/new](https://vercel.com/new) and import `dilip324/Image-Studio` (`main` branch).
+2. Vercel reads `vercel.json` automatically:
    - **Install Command**: `npm install`
    - **Build Command**: `npm run build` (compiles `server.ts` → `dist/server.js`)
    - **Serverless Function**: `api/index.js` (bundles `dist/**`, `views/**`, and `static/**`, `maxDuration: 60`)
    - **Health Check**: `/api/health`
-   - **Output Directory**: leave default (not required for Express serverless)
-3. Under **Project Settings > Environment Variables**, add:
-   - `SESSION_SECRET`
-   - `POLLINATIONS_API_KEY`
-4. Click **Deploy**.
-   - Seeded demo accounts (`admin`, `user`, `demo`) and stateless session cookies work across serverless instances.
-   - Note: newly created accounts via Sign Up and in-memory history entries reset when a serverless container cold-starts; live image previews return inline and downloads remain valid via signed download tokens.
+   - **Node.js Version**: `22.x` under **Project Settings > General**
+3. Under **Project Settings > Environment Variables**, add `SESSION_SECRET` and `POLLINATIONS_API_KEY`.
+4. Click **Deploy** (or **Redeploy** after pushing updates to `main`).
+   - Seeded demo accounts (`admin`, `user`, `demo`) and stateless HMAC-signed session cookies work across serverless instances when `SESSION_SECRET` is set.
+   - Newly registered accounts and in-memory history reset on serverless cold starts; live image previews return inline and downloads remain valid via signed download tokens.
